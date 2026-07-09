@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>중1 국어 스마트 어휘 학습기</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans & Noto Serif (문학적 분위기 연출) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&family=Noto+Serif+KR:wght@500;700;900&display=swap" rel="stylesheet">
+    
+    <style>
+        body {
+            font-family: 'Noto Sans KR', sans-serif;
+            background: radial-gradient(circle at 10% 20%, rgba(243, 246, 255, 1) 0%, rgba(239, 244, 253, 1) 90%);
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(244, 247, 254, 0.9) 0%, rgba(233, 239, 252, 0.9) 90%),
+                radial-gradient(rgba(99, 102, 241, 0.04) 1px, transparent 0);
+            background-size: 100% 100%, 24px 24px;
+            overflow-x: hidden;
+        }
+
+        .serif-font {
+            font-family: 'Noto Serif KR', serif;
+        }
+
+        /* 빈칸 인터랙션 애니메이션 */
+        .quiz-blank {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); /* Warm amber gold gradient */
+            border-bottom: 3px dashed #d97706; /* amber-600 */
+            color: transparent;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            border-radius: 0.5rem;
+            padding: 0.1rem 0.6rem;
+            margin: 0 0.3rem;
+            user-select: none;
+            position: relative;
+            vertical-align: middle;
+            box-shadow: inset 0 -2px 4px rgba(217, 119, 6, 0.1), 0 2px 4px rgba(0, 0, 0, 0.04);
+        }
+        
+        .quiz-blank::before {
+            content: attr(data-hint);
+            color: #b45309;
+            font-size: 0.75em;
+            font-weight: 700;
+            letter-spacing: 0.05em;
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            white-space: nowrap;
+        }
+
+        .quiz-blank:hover {
+            transform: translateY(-3px) scale(1.05);
+            box-shadow: 0 6px 12px rgba(217, 119, 6, 0.15);
+            background: linear-gradient(135deg, #fde68a 0%, #fcd34d 100%);
+        }
+
+        .quiz-blank.revealed {
+            color: #e11d48 !important; /* rose-600 */
+            background: rgba(254, 243, 199, 0.2);
+            border-bottom: 3px solid transparent;
+            font-weight: 800;
+            transform: scale(1);
+            box-shadow: none;
+            animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.35) forwards;
+        }
+
+        .quiz-blank.revealed::before {
+            display: none;
+        }
+
+        @keyframes bounceIn {
+            0% { transform: scale(0.6); opacity: 0; }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        /* 프리미엄 카드 3D 뎁스 효과 */
+        .premium-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.7);
+            box-shadow: 
+                0 30px 60px -15px rgba(15, 23, 42, 0.08), 
+                0 15px 30px -10px rgba(99, 102, 241, 0.04),
+                inset 0 1px 0 rgba(255, 255, 255, 0.9);
+        }
+
+        /* 카드 슬라이드 효과 */
+        .card-enter {
+            animation: slideIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        @keyframes slideIn {
+            0% { transform: translateY(20px) scale(0.97); opacity: 0; }
+            100% { transform: translateY(0) scale(1); opacity: 1; }
+        }
+
+        /* 파티클 캔버스 */
+        #confetti-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between p-4 md:p-8 relative selection:bg-indigo-100 selection:text-indigo-900">
+    <!-- 파티클 효과용 캔버스 -->
+    <canvas id="confetti-canvas"></canvas>
+
+    <!-- 네비게이션 헤더 -->
+    <header class="w-full max-w-5xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-4 mb-4 z-10">
+        <div class="flex items-center gap-3">
+            <div class="bg-gradient-to-tr from-indigo-500 to-violet-600 text-white p-3 rounded-2xl shadow-lg shadow-indigo-500/20">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-xl md:text-2xl font-black text-slate-800 tracking-tight flex items-center gap-2">
+                    중1 국어 <span class="bg-indigo-100 text-indigo-700 text-xs px-2.5 py-1 rounded-full font-bold uppercase tracking-wider">Smart 어휘</span>
+                </h1>
+                <p class="text-xs md:text-sm text-slate-500 font-medium">교실 프로젝터 화면 & 모바일 조작용 학습기</p>
+            </div>
+        </div>
+
+        <!-- 폰트 사이즈 및 설정 유틸리티 바 -->
+        <div class="flex flex-wrap items-center gap-2">
+            <!-- 무작위 섞기 -->
+            <button onclick="toggleShuffle()" id="shuffleBtn" class="flex items-center gap-1.5 px-3.5 py-2 bg-white hover:bg-slate-50 border border-slate-200 text-slate-600 rounded-xl text-sm transition-all shadow-sm font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 1121.228 10H18.22" />
+                </svg>
+                <span id="shuffleText">순서대로</span>
+            </button>
+            
+            <!-- 글자 크기 조절기 -->
+            <div class="flex items-center bg-white border border-slate-200 rounded-xl p-1 shadow-sm">
+                <button onclick="changeFontSize(-1)" class="w-8 h-8 flex items-center justify-center hover:bg-slate-100 text-slate-700 rounded-lg transition-all font-bold text-xs" title="글씨 작게">
+                    가-
+                </button>
+                <div class="w-[1px] h-4 bg-slate-200 mx-1"></div>
+                <button onclick="changeFontSize(1)" class="w-8 h-8 flex items-center justify-center hover:bg-slate-100 text-slate-700 rounded-lg transition-all font-bold text-sm" title="글씨 크게">
+                    가+
+                </button>
+            </div>
+
+            <!-- 단어 관리자 열기 -->
+            <button onclick="toggleManagerModal(true)" class="flex items-center gap-1.5 px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-sm transition-all shadow-md font-semibold">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-slate-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                </svg>
+                <span>단어 편집</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 메인 퀴즈 카드 영역 -->
+    <main class="flex-grow w-full max-w-5xl mx-auto flex items-center justify-center py-4 z-10">
+        <div id="quiz-card" class="card-enter premium-card w-full rounded-3xl p-8 md:p-14 flex flex-col justify-between min-h-[460px] relative transition-all duration-300">
+            
+            <!-- 상단 정보 및 음성 읽기 -->
+            <div class="flex justify-between items-center mb-6">
+                <span id="card-badge" class="px-4 py-1.5 bg-gradient-to-r from-indigo-50 to-violet-50 text-indigo-700 font-bold text-sm md:text-base rounded-full tracking-wider border border-indigo-100/50">오늘의 어휘</span>
+                
+                <!-- 읽어주기 (TTS) 버튼 -->
+                <button onclick="speakCurrentWord()" class="flex items-center gap-2 text-slate-500 hover:text-indigo-600 transition-all py-1.5 px-3 rounded-xl hover:bg-indigo-50/70" title="어휘 소리내어 읽기">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z" />
+                    </svg>
+                    <span class="text-xs font-bold hidden sm:inline">읽어주기</span>
+                </button>
+            </div>
+
+            <!-- 어휘 핵심 내용 렌더러 -->
+            <div class="flex-grow flex flex-col justify-center items-center text-center gap-8 my-4">
+                <!-- 단어명 -->
+                <div class="relative">
+                    <h2 id="current-word" class="serif-font text-5xl md:text-7xl font-black text-slate-800 tracking-wide leading-none drop-shadow-sm select-none">갈등</h2>
+                    <!-- 고풍스러운 디자인 데코레이션 괄호 표시 -->
+                    <div class="absolute -left-6 md:-left-10 top-1/2 -translate-y-1/2 text-slate-300 serif-font text-4xl md:text-6xl select-none">[</div>
+                    <div class="absolute -right-6 md:-right-10 top-1/2 -translate-y-1/2 text-slate-300 serif-font text-4xl md:text-6xl select-none">]</div>
+                </div>
+                
+                <!-- 동양미가 느껴지는 붉은색 수결/인장 같은 미니 구분선 -->
+                <div class="flex items-center gap-1.5">
+                    <div class="w-10 h-[2px] bg-slate-200"></div>
+                    <div class="w-2.5 h-2.5 rounded-full bg-rose-500/80"></div>
+                    <div class="w-10 h-[2px] bg-slate-200"></div>
+                </div>
+
+                <!-- 뜻 설명 (빈칸 변환 구역) -->
+                <p id="current-definition" class="text-2xl md:text-3xl lg:text-3.5xl text-slate-700 font-medium leading-relaxed max-w-4xl px-2 break-keep">
+                    일이나 사정이 서로 복잡하게 얽혀 화합하지 못함. <span class="quiz-blank" data-hint="?">칡</span>과 <span class="quiz-blank" data-hint="?">등나무</span>가 서로 얽히는 것에서 유래함.
+                </p>
+            </div>
+
+            <!-- 하단 팁 / 헬프 텍스트 -->
+            <div class="mt-8 flex justify-center text-slate-400 text-xs md:text-sm font-medium gap-6 border-t border-slate-100/80 pt-6">
+                <span class="flex items-center gap-1"><span class="bg-amber-100 border border-amber-300 text-amber-800 px-1.5 py-0.5 rounded-md text-xs font-bold">클릭</span> 빈칸 공개</span>
+                <span class="hidden md:flex items-center gap-1"><kbd class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md text-xs shadow-sm font-mono">Space</kbd> 전체 정답</span>
+                <span class="hidden md:flex items-center gap-1"><kbd class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md text-xs shadow-sm font-mono">←</kbd> <kbd class="bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-md text-xs shadow-sm font-mono">→</kbd> 이동</span>
+            </div>
+        </div>
+    </main>
+
+    <!-- 하단 제어판 컨트롤러 -->
+    <footer class="w-full max-w-5xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4 mt-4 z-10">
+        <!-- 현재 진행 위치 및 상태바 -->
+        <div class="flex items-center gap-4 bg-white/70 backdrop-blur-sm border border-slate-200/60 p-2.5 rounded-2xl shadow-sm">
+            <span id="progress-text" class="text-sm md:text-base font-bold text-slate-700 bg-white px-4 py-2 rounded-xl shadow-inner border border-slate-100">1 / 11 단어</span>
+            <div class="w-36 bg-slate-100 h-2.5 rounded-full overflow-hidden hidden sm:block border border-slate-200/50">
+                <div id="progress-bar-fill" class="bg-gradient-to-r from-indigo-500 to-violet-600 h-full transition-all duration-500 rounded-full" style="width: 9%"></div>
+            </div>
+        </div>
+
+        <!-- 주 제어 버튼 -->
+        <div class="flex items-center gap-3 w-full md:w-auto justify-center">
+            <!-- 이전으로 이동 -->
+            <button id="prevBtn" onclick="prevWord()" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-white border border-slate-200/80 text-slate-700 font-bold rounded-2xl shadow-sm hover:bg-slate-50 active:scale-95 transition-all text-base md:text-lg">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-slate-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+                </svg>
+                <span>이전 어휘</span>
+            </button>
+
+            <!-- 모두 공개 -->
+            <button onclick="revealAllOnCurrentCard()" class="px-7 py-4 bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-bold rounded-2xl shadow-lg shadow-orange-500/15 active:scale-95 transition-all text-base md:text-lg flex items-center justify-center gap-2 min-w-[150px]">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                </svg>
+                <span>모두 공개</span>
+            </button>
+
+            <!-- 다음으로 이동 -->
+            <button id="nextBtn" onclick="nextWord()" class="flex-1 md:flex-none flex items-center justify-center gap-2 px-6 py-4 bg-gradient-to-r from-indigo-600 to-violet-600 text-white font-bold rounded-2xl shadow-lg shadow-indigo-600/15 hover:opacity-95 active:scale-95 transition-all text-base md:text-lg">
+                <span>다음 어휘</span>
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+                </svg>
+            </button>
+        </div>
+    </footer>
+
+    <!-- 단어 편집 모달 (관리자 창) -->
+    <div id="manager-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-md flex items-center justify-center z-50 opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="bg-white rounded-3xl w-full max-w-3xl p-6 md:p-8 mx-4 shadow-2xl max-h-[90vh] flex flex-col overflow-hidden border border-slate-100">
+            <div class="flex justify-between items-center mb-6 pb-4 border-b border-slate-100">
+                <div>
+                    <h3 class="text-xl md:text-2xl font-black text-slate-800">어휘 편집기</h3>
+                    <p class="text-xs md:text-sm text-slate-500 mt-1">괄호 ( )로 감싼 부분이 학생들을 위한 빈칸으로 치환됩니다.</p>
+                </div>
+                <button onclick="toggleManagerModal(false)" class="p-2 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-full transition-all">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                    </svg>
+                </button>
+            </div>
+
+            <!-- 편집 창 메인 -->
+            <div class="flex-grow overflow-y-auto pr-2 space-y-4">
+                <div class="bg-gradient-to-r from-indigo-50 to-violet-50 border border-indigo-100/50 p-4.5 rounded-2xl">
+                    <h4 class="font-bold text-indigo-900 text-sm mb-1.5 flex items-center gap-1.5">
+                        <span class="w-2 h-2 rounded-full bg-indigo-500"></span>작성 규칙 가이드
+                    </h4>
+                    <p class="text-xs text-indigo-950/80 leading-relaxed pl-3.5">
+                        • 단어명: <strong class="text-indigo-900">막역지우(莫逆之友)</strong> <br>
+                        • 뜻 설명: <strong class="text-indigo-900">서로 (거스름)이 없는 친구라는 뜻으로, (허물)이 없이 아주 (친한) 친구.</strong> <br>
+                        <span class="text-slate-500 mt-1 block">※ 괄호 안의 문자 수에 따라 자동 글자 수 힌트(예: [3글자])가 부여됩니다.</span>
+                    </p>
+                </div>
+
+                <!-- 실시간 편집 리스트 컨테이너 -->
+                <div id="editor-list-container" class="space-y-3">
+                    <!-- JS에서 동적 추가됨 -->
+                </div>
+            </div>
+
+            <!-- 하단 액션바 -->
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 mt-6 pt-4 border-t border-slate-100">
+                <button onclick="addNewWordRow()" class="w-full sm:w-auto flex items-center justify-center gap-1.5 px-4 py-2.5 bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-700 font-bold rounded-xl text-sm transition-all shadow-sm">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 text-indigo-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" />
+                    </svg>
+                    <span>새 단어 추가</span>
+                </button>
+                <div class="flex gap-2 w-full sm:w-auto">
+                    <button onclick="resetToDefaultWords()" class="flex-1 sm:flex-none px-4 py-2.5 bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold rounded-xl text-sm transition-all">
+                        기본값 복원
+                    </button>
+                    <button onclick="saveCustomWords()" class="flex-1 sm:flex-none px-6 py-2.5 bg-gradient-to-r from-indigo-600 to-violet-600 hover:opacity-95 text-white font-bold rounded-xl text-sm transition-all shadow-md">
+                        저장 및 적용
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 선생님께서 지정해 주신 정밀 11종 어휘 데이터 고정 반영
+        const DEFAULT_WORDS = [
+            { word: "댁 (宅)", definition: "남의 (집)이나 (가정)을 높여 이르는 말." },
+            { word: "별고 (別故)", definition: "특별한 (사고)" },
+            { word: "평안 (平安)하다", definition: "(걱정)이나 (탈)이 없다. 또는 (무사히) 잘 있다." },
+            { word: "가없다", definition: "(끝)이 없다" },
+            { word: "고희연 (古稀宴)", definition: "(일흔) 살이 되는 해에 베푸는 (생일잔치)." },
+            { word: "그믐", definition: "음력으로 그달의 (마지막) 날." },
+            { word: "막역지우 (莫逆之友)", definition: "서로 (거스름)이 없는 친구라는 뜻으로, (허물)이 없이 아주 (친한) 친구를 이르는 말." },
+            { word: "무탈 (無頉)하다", definition: "(병)이나 (사고)가 없다" },
+            { word: "무료 (無聊)하다", definition: "흥미 있는 일이 없어 (심심)하고 (지루)하다." },
+            { word: "금일 (今日)", definition: "(지금) 지나가고 있는 이날." },
+            { word: "사흘", definition: "(세) 날." }
+        ];
+
+        let wordList = [];
+        let currentIndices = []; 
+        let activeIdx = 0;       
+        let isShuffled = false;
+        let currentScale = 3;    // 글씨 크기 (기본값: 3)
+
+        let audioCtx = null;
+
+        // 효과 오디오 발생기
+        function playSound(type) {
+            try {
+                if (!audioCtx) {
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                if (type === 'reveal') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(587.33, audioCtx.currentTime); // D5
+                    osc.frequency.exponentialRampToValueAtTime(987.77, audioCtx.currentTime + 0.12); // B5
+                    gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.3);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.3);
+                } else if (type === 'success') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, audioCtx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, audioCtx.currentTime + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, audioCtx.currentTime + 0.16); // G5
+                    osc.frequency.setValueAtTime(1046.50, audioCtx.currentTime + 0.24); // C6
+                    gain.gain.setValueAtTime(0.15, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.5);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.5);
+                } else if (type === 'click') {
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(400, audioCtx.currentTime);
+                    gain.gain.setValueAtTime(0.03, audioCtx.currentTime);
+                    gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+                    osc.start();
+                    osc.stop(audioCtx.currentTime + 0.1);
+                }
+            } catch (err) {
+                console.log("Audio Error:", err);
+            }
+        }
+
+        // 축하 파티클 효과 (Confetti)
+        function launchConfetti() {
+            const canvas = document.getElementById("confetti-canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+
+            let particles = [];
+            const colors = ["#6366f1", "#8b5cf6", "#ec4899", "#f59e0b", "#10b981", "#3b82f6"];
+
+            for (let i = 0; i < 40; i++) {
+                particles.push({
+                    x: Math.random() * canvas.width,
+                    y: canvas.height + 20,
+                    size: Math.random() * 8 + 6,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    speedX: Math.random() * 6 - 3,
+                    speedY: -(Math.random() * 10 + 10),
+                    gravity: 0.3,
+                    rotation: Math.random() * 360,
+                    rotationSpeed: Math.random() * 8 - 4
+                });
+            }
+
+            function updateConfetti() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                let alive = false;
+                
+                particles.forEach(p => {
+                    p.x += p.speedX;
+                    p.y += p.speedY;
+                    p.speedY += p.gravity;
+                    p.rotation += p.rotationSpeed;
+
+                    ctx.save();
+                    ctx.translate(p.x, p.y);
+                    ctx.rotate((p.rotation * Math.PI) / 180);
+                    ctx.fillStyle = p.color;
+                    ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size);
+                    ctx.restore();
+
+                    if (p.y < canvas.height + 50) {
+                        alive = true;
+                    }
+                });
+
+                if (alive) {
+                    requestAnimationFrame(updateConfetti);
+                } else {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                }
+            }
+
+            updateConfetti();
+        }
+
+        // 글자 크기 변경 제어 (1 ~ 5 단계)
+        function changeFontSize(direction) {
+            currentScale = Math.max(1, Math.min(5, currentScale + direction));
+            const cardDef = document.getElementById("current-definition");
+            const cardWord = document.getElementById("current-word");
+            
+            cardDef.className = cardDef.className.replace(/text-[a-z0-9\.\-]+/g, '').trim();
+            cardWord.className = cardWord.className.replace(/text-[a-z0-9\.\-]+/g, '').trim();
+
+            let defSizeClass = "text-2xl md:text-3xl";
+            let wordSizeClass = "text-5xl md:text-7xl";
+
+            switch(currentScale) {
+                case 1: defSizeClass = "text-lg md:text-xl"; wordSizeClass = "text-3xl md:text-4xl"; break;
+                case 2: defSizeClass = "text-xl md:text-2xl"; wordSizeClass = "text-4xl md:text-5xl"; break;
+                case 3: defSizeClass = "text-2xl md:text-3xl lg:text-3.5xl"; wordSizeClass = "text-5xl md:text-7xl"; break; 
+                case 4: defSizeClass = "text-3xl md:text-4xl lg:text-4.5xl"; wordSizeClass = "text-6xl md:text-8xl"; break;
+                case 5: defSizeClass = "text-3.5xl md:text-4.5xl lg:text-5xl"; wordSizeClass = "text-7xl md:text-9xl"; break;
+            }
+
+            cardDef.className += ` ${defSizeClass}`;
+            cardWord.className += ` ${wordSizeClass}`;
+            
+            playSound('click');
+        }
+
+        // 단어 무작위 섞기 상태 스위치
+        function toggleShuffle() {
+            isShuffled = !isShuffled;
+            const btn = document.getElementById("shuffleBtn");
+            const text = document.getElementById("shuffleText");
+            
+            if (isShuffled) {
+                btn.classList.add("bg-indigo-50", "border-indigo-300", "text-indigo-600");
+                text.innerText = "무작위 섞음";
+                
+                for (let i = currentIndices.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [currentIndices[i], currentIndices[j]] = [currentIndices[j], currentIndices[i]];
+                }
+            } else {
+                btn.classList.remove("bg-indigo-50", "border-indigo-300", "text-indigo-600");
+                text.innerText = "순서대로";
+                currentIndices = Array.from({length: wordList.length}, (_, i) => i);
+            }
+
+            activeIdx = 0;
+            renderCurrentCard();
+            playSound('click');
+        }
+
+        // 어휘 소리내어 읽기 (TTS)
+        function speakCurrentWord() {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+
+                const wordObj = wordList[currentIndices[activeIdx]];
+                const cleanDefinition = wordObj.definition.replace(/\(([^)]+)\)/g, '$1');
+                
+                const cleanWord = wordObj.word.split("(")[0].trim();
+                const utterance = new SpeechSynthesisUtterance(`${cleanWord}. 뜻 풀이: ${cleanDefinition}`);
+                utterance.lang = 'ko-KR';
+                utterance.rate = 0.95; 
+                window.speechSynthesis.speak(utterance);
+            } else {
+                alert("이 브라우저는 음성 읽기 기능을 지원하지 않습니다.");
+            }
+        }
+
+        // 카드 내용 렌더링하기
+        function renderCurrentCard() {
+            if (wordList.length === 0) {
+                document.getElementById("current-word").innerText = "단어 없음";
+                document.getElementById("current-definition").innerText = "상단의 단어 편집 버튼을 눌러 단어를 추가해 보세요.";
+                document.getElementById("progress-text").innerText = "0 / 0 단어";
+                document.getElementById("progress-bar-fill").style.width = "0%";
+                return;
+            }
+
+            const card = document.getElementById("quiz-card");
+            card.classList.remove("card-enter");
+            void card.offsetWidth; 
+            card.classList.add("card-enter");
+
+            const actualIdx = currentIndices[activeIdx];
+            const activeWord = wordList[actualIdx];
+
+            document.getElementById("current-word").innerText = activeWord.word;
+
+            // 괄호 ( ) 구문을 실시간으로 스마트 빈칸 엘리먼트로 전환
+            let rawDef = activeWord.definition;
+            let formattedDef = rawDef.replace(/\(([^)]+)\)/g, function(match, innerText) {
+                const hintLength = innerText.length;
+                return `<span class="quiz-blank" data-hint="[${hintLength}글자]" onclick="handleBlankReveal(this)">${innerText}</span>`;
+            });
+
+            document.getElementById("current-definition").innerHTML = formattedDef;
+
+            // 진행 척도 바 업데이트
+            const progressRatio = ((activeIdx + 1) / wordList.length) * 100;
+            document.getElementById("progress-text").innerText = `${activeIdx + 1} / ${wordList.length} 단어`;
+            document.getElementById("progress-bar-fill").style.width = `${progressRatio}%`;
+
+            // 제어 버튼 상태 관리
+            const prevBtn = document.getElementById("prevBtn");
+            const nextBtn = document.getElementById("nextBtn");
+            
+            if (activeIdx === 0) {
+                prevBtn.classList.add("opacity-50", "pointer-events-none");
+            } else {
+                prevBtn.classList.remove("opacity-50", "pointer-events-none");
+            }
+
+            if (activeIdx === wordList.length - 1) {
+                nextBtn.classList.add("opacity-50", "pointer-events-none");
+            } else {
+                nextBtn.classList.remove("opacity-50", "pointer-events-none");
+            }
+        }
+
+        // 개별 빈칸 클릭 시 정답 공개
+        function handleBlankReveal(element) {
+            if (!element.classList.contains("revealed")) {
+                element.classList.add("revealed");
+                playSound('reveal');
+
+                const totalBlanks = document.querySelectorAll(".quiz-blank");
+                const revealedBlanks = document.querySelectorAll(".quiz-blank.revealed");
+                if (totalBlanks.length === revealedBlanks.length) {
+                    setTimeout(() => {
+                        playSound('success');
+                        launchConfetti();
+                    }, 350);
+                }
+            }
+        }
+
+        // 현재 카드의 모든 빈칸 정답 공개하기
+        function revealAllOnCurrentCard() {
+            const blanks = document.querySelectorAll(".quiz-blank");
+            let newlyRevealed = false;
+            
+            blanks.forEach(b => {
+                if (!b.classList.contains("revealed")) {
+                    b.classList.add("revealed");
+                    newlyRevealed = true;
+                }
+            });
+
+            if (newlyRevealed) {
+                playSound('reveal');
+                setTimeout(() => {
+                    playSound('success');
+                    launchConfetti();
+                }, 300);
+            }
+        }
+
+        function nextWord() {
+            if (activeIdx < wordList.length - 1) {
+                activeIdx++;
+                renderCurrentCard();
+                playSound('click');
+            }
+        }
+
+        function prevWord() {
+            if (activeIdx > 0) {
+                activeIdx--;
+                renderCurrentCard();
+                playSound('click');
+            }
+        }
+
+        // 단어 편집 모달 열기 / 닫기
+        function toggleManagerModal(show) {
+            const modal = document.getElementById("manager-modal");
+            if (show) {
+                buildEditorInterface();
+                modal.classList.remove("pointer-events-none", "opacity-0");
+                modal.classList.add("opacity-100");
+            } else {
+                modal.classList.add("pointer-events-none", "opacity-0");
+                modal.classList.remove("opacity-100");
+            }
+            playSound('click');
+        }
+
+        // 편집창 모달 내부 데이터 리스트 생성
+        function buildEditorInterface() {
+            const container = document.getElementById("editor-list-container");
+            container.innerHTML = "";
+
+            wordList.forEach((wordObj, i) => {
+                addWordRowElement(container, i, wordObj.word, wordObj.definition);
+            });
+        }
+
+        // 단어 입력 행 추가하기
+        function addWordRowElement(container, index, wordVal = "", defVal = "") {
+            const row = document.createElement("div");
+            row.className = "flex gap-3 items-start p-4 bg-slate-50 border border-slate-200/70 rounded-2xl relative transition-all word-editor-row";
+            row.setAttribute("data-index", index);
+
+            row.innerHTML = `
+                <div class="flex-grow grid grid-cols-1 md:grid-cols-4 gap-3">
+                    <div class="md:col-span-1">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">단어명</label>
+                        <input type="text" value="${wordVal}" placeholder="예: 갈등" class="word-input w-full p-2.5 border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                    </div>
+                    <div class="md:col-span-3">
+                        <label class="block text-xs font-bold text-slate-500 mb-1">뜻 설명 (빈칸이 될 영역은 괄호로 묶으세요)</label>
+                        <input type="text" value="${defVal}" placeholder="예: (칡)과 (등나무)의 얽힘" class="def-input w-full p-2.5 border border-slate-300 rounded-xl text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-all">
+                    </div>
+                </div>
+                <button onclick="removeWordRow(this)" class="mt-5 p-2 bg-rose-50 hover:bg-rose-100/80 text-rose-600 rounded-xl transition-all" title="이 단어 삭제">
+                    <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+                    </svg>
+                </button>
+            `;
+            container.appendChild(row);
+        }
+
+        function addNewWordRow() {
+            const container = document.getElementById("editor-list-container");
+            addWordRowElement(container, container.children.length, "", "");
+            const parent = container.parentElement;
+            parent.scrollTop = parent.scrollHeight;
+            playSound('click');
+        }
+
+        function removeWordRow(btnElement) {
+            const row = btnElement.parentElement;
+            row.classList.add("scale-95", "opacity-0");
+            setTimeout(() => {
+                row.remove();
+            }, 200);
+            playSound('click');
+        }
+
+        // 기본 단어 구성으로 복구 (로컬스토리지 청소 및 반영)
+        function resetToDefaultWords() {
+            if (confirm("정말로 최초 11개 어휘 목록으로 되돌릴까요?\n(직접 수정한 어휘 정보는 초기화됩니다.)")) {
+                wordList = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+                localStorage.setItem("smart_vocab_custom_v3", JSON.stringify(wordList));
+                
+                isShuffled = false;
+                const shuffleBtn = document.getElementById("shuffleBtn");
+                shuffleBtn.classList.remove("bg-indigo-50", "border-indigo-300", "text-indigo-600");
+                document.getElementById("shuffleText").innerText = "순서대로";
+                
+                currentIndices = Array.from({length: wordList.length}, (_, i) => i);
+                activeIdx = 0;
+                
+                toggleManagerModal(false);
+                renderCurrentCard();
+                playSound('success');
+            }
+        }
+
+        // 입력된 단어 세이브 및 갱신 적용
+        function saveCustomWords() {
+            const rows = document.querySelectorAll(".word-editor-row");
+            const newWords = [];
+
+            rows.forEach(row => {
+                const wordInput = row.querySelector(".word-input").value.trim();
+                const defInput = row.querySelector(".def-input").value.trim();
+
+                if (wordInput && defInput) {
+                    newWords.push({
+                        word: wordInput,
+                        definition: defInput
+                    });
+                }
+            });
+
+            if (newWords.length === 0) {
+                alert("적어도 한 개 이상의 온전한 단어가 들어가야 합니다.");
+                return;
+            }
+
+            wordList = newWords;
+            localStorage.setItem("smart_vocab_custom_v3", JSON.stringify(wordList));
+
+            isShuffled = false;
+            const shuffleBtn = document.getElementById("shuffleBtn");
+            shuffleBtn.classList.remove("bg-indigo-50", "border-indigo-300", "text-indigo-600");
+            document.getElementById("shuffleText").innerText = "순서대로";
+
+            currentIndices = Array.from({length: wordList.length}, (_, i) => i);
+            activeIdx = 0;
+
+            toggleManagerModal(false);
+            renderCurrentCard();
+            playSound('success');
+            launchConfetti();
+        }
+
+        // 키보드 방향키 단축키 바인딩
+        document.addEventListener("keydown", function(e) {
+            const modal = document.getElementById("manager-modal");
+            if (modal.classList.contains("opacity-100")) return;
+
+            if (e.code === "ArrowRight") {
+                nextWord();
+                e.preventDefault();
+            } else if (e.code === "ArrowLeft") {
+                prevWord();
+                e.preventDefault();
+            } else if (e.code === "Space") {
+                revealAllOnCurrentCard();
+                e.preventDefault();
+            }
+        });
+
+        // 앱 구동 시 데이터 초기화 및 렌더링
+        window.onload = function() {
+            const localSaved = localStorage.getItem("smart_vocab_custom_v3");
+            if (localSaved) {
+                try {
+                    wordList = JSON.parse(localSaved);
+                } catch(e) {
+                    wordList = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+                }
+            } else {
+                wordList = JSON.parse(JSON.stringify(DEFAULT_WORDS));
+            }
+
+            currentIndices = Array.from({length: wordList.length}, (_, i) => i);
+            renderCurrentCard();
+        };
+    </script>
+</body>
+</html>
